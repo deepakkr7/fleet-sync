@@ -1,0 +1,10 @@
+node_modules
+dist
+**/dist
+**/build
+**/.dart_tool
+**/.gradle
+**/local.properties
+.git
+.env
+docs
