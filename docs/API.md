@@ -12,12 +12,16 @@ Base URL: `http://localhost:3000`. Request bodies are JSON. Protected endpoints 
 | POST | /devices | `{ "name": "Lab ESP32" }`; returns device and one-time token | Admin |
 | PATCH | /devices/:id | `{ "name": "New name" }`; returns updated device | Owning admin |
 | DELETE | /devices/:id | Returns `{ "deleted": true }` | Owning admin |
+| GET | /devices/:id/alerts | Rules, active episodes, latest 100 resolved episodes and truncation flag | Owning user |
+| PUT | /devices/:id/alerts/rules/:metric | `{ "threshold": 20, "enabled": true }`; metric battery/temperature | Owning admin |
 
 Passwords: 12–128 characters. Names: 1–100 characters and at least one non-whitespace character. IDs: UUIDs. Emails are stored lowercase. Persist the device token securely during provisioning; list and update responses never return it.
 
 Errors: 400 invalid input, 401 missing/invalid/expired credentials, 403 viewer mutation, 404 missing or unowned device, 409 duplicate email, 429 request limit. NestJS returns JSON error responses. Registration and login currently use Nest's default POST status, 201.
 
 ## Device telemetry ingestion
+
+Threshold alert contracts and episode semantics are specified in [ALERTS.md](ALERTS.md). Alert state commits atomically with newly accepted telemetry.
 
 `POST /devices/:id/telemetry` uses the **device's one-time token**, not a user JWT, in `Authorization: Bearer <device_token>`.
 

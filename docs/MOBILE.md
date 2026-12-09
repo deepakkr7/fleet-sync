@@ -1,5 +1,7 @@
 # Flutter mobile app
 
+Threshold alerts are available from the device detail screen. Owning admins configure low-battery/high-temperature rules; viewers read active alerts and history. The screen follows MVVM + Provider and refreshes every five seconds. See [ALERTS.md](ALERTS.md) for simulator testing and [MOBILE_ARCHITECTURE.md](MOBILE_ARCHITECTURE.md) for layer ownership. Background push notifications are not implemented.
+
 Implemented source in `apps/mobile` for Android and iOS. Includes login, owner-scoped device list, live readings, reconnect/resync, admin command submission and status, BLE scan/connect, encrypted Wi-Fi/device credential transfer, recovery display, and backend-online confirmation. Uses Material 3 with the FleetSync teal theme.
 
 ## Setup
@@ -39,12 +41,14 @@ Provisioning requires firmware that implements [BLE_PROTOCOL.md](BLE_PROTOCOL.md
 
 ## Validation
 
-Flutter analysis and encryption/login tests run locally. Android debug build status is recorded in `PROGRESS.md`. There is no physical BLE run, no iOS build, and no PostgreSQL-backed mobile end-to-end run yet. Remaining acceptance work:
+Update 2026-10-23: the opt-in `test_backend/backend_smoke_test.dart` passed against the real local API/PostgreSQL stack and simulator. It verifies Flutter repository login, device/history decoding, authenticated live telemetry, and command acknowledgment. All 14 ordinary mobile tests also pass, and analysis is clean. See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md). Physical phone UI/BLE and iOS checks below remain pending.
+
+Flutter analysis and encryption/login tests run locally. Android debug build status is recorded in `PROGRESS.md`. The host repository test does not replace phone UI end-to-end testing. There is no physical BLE run or iOS build yet. Remaining acceptance work:
 
 - Complete Android SDK/license setup, connect a phone, and run the app.
 - Verify permission denial, Bluetooth off, scan timeout, wrong setup key, disconnect during transfer, rejected credentials, and successful setup.
 - Verify login expiry while viewing details/provisioning and that credentials are cleared on exit.
-- Use the simulator with `SIM_COMMANDS=1` to verify ping, interval changes, retries, and timeouts against PostgreSQL.
+- Repeat the verified simulator command flows through the actual phone UI.
 - Build/test iOS on macOS with a physical BLE device.
 
 Verified artifact: `flutter build apk --debug --no-pub` succeeded after the MVVM + Provider refactor on 2026-10-18. APK: `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk` (repository-relative). Final analysis is clean and all 14 mobile tests pass. This debug APK requires an HTTPS API address; for emulator HTTP testing, rebuild/run with the explicit debug flags above. It has not been installed or exercised on a phone.

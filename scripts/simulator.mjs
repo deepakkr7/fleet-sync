@@ -2,10 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pollCommands } from './command-worker.mjs';
+import { simulatedValues } from './simulator-readings.mjs';
 
 const api = process.env.API_URL ?? 'http://localhost:3000';
 const interval = Number(process.env.SIM_INTERVAL_MS ?? 5000);
 const disconnectRate = Number(process.env.SIM_DISCONNECT_RATE ?? 0.05);
+const profile = process.env.SIM_PROFILE ?? 'random';
+if (!['random', 'alerts'].includes(profile)) throw new Error('SIM_PROFILE must be random or alerts');
 const devices = process.env.SIM_DEVICES_FILE
   ? JSON.parse(await readFile(process.env.SIM_DEVICES_FILE, 'utf8'))
   : [{ id: process.env.SIM_DEVICE_ID, token: process.env.SIM_DEVICE_TOKEN }];
@@ -39,6 +42,7 @@ async function send(device, reading) {
   console.warn(`${device.id}: abandoned reading after retry limit`);
 }
 async function simulate(device) {
+  let step = 0;
   const state = { interval, completed: new Map(), disconnected: false };
   async function commands() {
     if (process.env.SIM_COMMANDS !== '1') return;
@@ -61,8 +65,7 @@ async function simulate(device) {
       await delay(75000, undefined, { signal: abort.signal });
       state.disconnected = false;
     }
-    const temperature = Number((20 + Math.random() * 20).toFixed(2));
-    await send(device, { message_id: randomUUID(), ts: new Date().toISOString(), battery: Number((40 + Math.random() * 60).toFixed(2)), temperature, status: temperature > 35 ? 'warning' : 'ok' });
+    await send(device, { message_id: randomUUID(), ts: new Date().toISOString(), ...simulatedValues(profile, step++) });
     await delay(state.interval, undefined, { signal: abort.signal });
   }
   } finally { abort.abort(); await commandTask.catch(() => {}); }

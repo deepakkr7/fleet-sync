@@ -51,7 +51,9 @@ Set `SIM_DEVICES_FILE=devices.local.json`. This filename is ignored by Git. Keep
 
 The simulator retries network errors, HTTP 429, and server errors up to five attempts with exponential delays; retries reuse the payload and message ID. Other HTTP errors stop the simulator. Readings exhausted after retries are dropped with a warning; there is no persistent offline queue. This is a development simulator, not a measured load generator.
 
-## PostgreSQL-backed acceptance checks (pending execution)
+## PostgreSQL-backed acceptance checks
+
+The repeatable suite passed against the local Docker stack on 2026-10-23, including real persistence, duplicate protection, stream owner isolation, offline detection, reconnect, restart durability, truncation, and cascade deletion. See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for commands and evidence. The checklist below also covers additional manual variations, such as explicit date-range selection.
 
 1. Start the full stack and run both clients. Confirm a new reading appears in the watcher and `GET /devices/:id/telemetry` using the owner JWT.
 2. Send exactly the same payload twice. Expect the second response to say `duplicate: true`, one database row, and no second stream event. Reusing the ID with changed values also retains the first reading.

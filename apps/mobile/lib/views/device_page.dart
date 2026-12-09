@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/fleet_models.dart';
 import 'package:provider/provider.dart';
 import '../view_models/device_view_model.dart';
+import '../app/routes.dart';
 
 class DevicePage extends StatefulWidget {
   const DevicePage({super.key});
@@ -84,6 +85,16 @@ class _DevicePageState extends State<DevicePage> {
             ),
           ),
           const SizedBox(height: 24),
+          OutlinedButton.icon(
+            onPressed: () {
+              final page = AppRoutes.alerts(context, model.device.id);
+              Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => page));
+            },
+            icon: const Icon(Icons.notifications_outlined),
+            label: const Text('Threshold alerts'),
+          ),
           Text(
             'Device commands',
             style: Theme.of(context).textTheme.titleLarge,

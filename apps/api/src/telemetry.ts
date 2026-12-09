@@ -7,6 +7,7 @@ import { Throttle } from '@nestjs/throttler';
 import { AuthGuard, AuthRequest } from './auth.guard';
 import { Database } from './database';
 import { StreamService } from './stream';
+import { AlertsService } from './alerts/alerts.service';
 
 const timezone = /T.*(?:Z|[+-]\d{2}:\d{2})$/;
 export class TelemetryInput {
@@ -27,7 +28,7 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(TelemetryService.name);
   private timer?: NodeJS.Timeout;
   private sweeping = false;
-  constructor(private readonly db: Database, private readonly stream: StreamService) {}
+  constructor(private readonly db: Database, private readonly stream: StreamService, private readonly alerts: AlertsService) {}
 
   onModuleInit() {
     this.timer = setInterval(() => { void this.markOffline(); }, 15000);
@@ -59,6 +60,7 @@ export class TelemetryService implements OnModuleInit, OnModuleDestroy {
       saved = inserted.rows[0];
       const updated = await client.query("UPDATE devices SET status='online',last_seen_at=clock_timestamp() WHERE id=$1 RETURNING last_seen_at", [id]);
       lastSeen = updated.rows[0].last_seen_at;
+      await this.alerts.evaluate(client, id, input);
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

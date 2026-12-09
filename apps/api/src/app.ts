@@ -7,6 +7,8 @@ import { AuthGuard, AuthRequest } from './auth.guard';
 import { StreamService } from './stream';
 import { TelemetryController, TelemetryService } from './telemetry';
 import { CommandsController, CommandsService } from './commands';
+import { AlertsController } from './alerts/alerts.controller';
+import { AlertsService } from './alerts/alerts.service';
 import { randomUUID } from 'node:crypto';
 import { Database } from './database';
 import { deviceToken, hashPassword, requireAdmin, verifyPassword } from './security';
@@ -85,7 +87,7 @@ export class HealthController {
 
 @Module({
   imports: [JwtModule.register({ secret: process.env.JWT_SECRET, signOptions: { expiresIn: '15m', algorithm: 'HS256', issuer: 'fleetsync', audience: 'fleetsync-clients' } }), ThrottlerModule.forRoot([{ ttl: 60000, limit: 30 }])],
-  controllers: [AuthController, DevicesController, HealthController, TelemetryController, CommandsController],
-  providers: [Database, AuthGuard, StreamService, TelemetryService, CommandsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
+  controllers: [AuthController, DevicesController, HealthController, TelemetryController, CommandsController, AlertsController],
+  providers: [Database, AuthGuard, StreamService, TelemetryService, CommandsService, AlertsService, { provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

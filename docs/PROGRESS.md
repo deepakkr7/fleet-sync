@@ -1,5 +1,73 @@
 # Roadmap and engineering log
 
+## 2026-11-01: Web acceptance and push planning
+
+User confirmed web dashboard alerts are working. Inspected backend alert transactions, Flutter authentication/lifecycle and Firebase configuration; no Firebase project configuration was found in the repository. Reviewed official Firebase setup and messaging guidance. Added `PUSH_NOTIFICATIONS.md` with setup, architecture, credential boundaries and verification requirements.
+
+Push implementation is pending: the requested `npm install firebase-admin --save` tool execution was declined; the subsequent Flutter dependency command was not reached. No push delivery, permission UI, registration endpoint, migration or worker is claimed implemented. Await Firebase project details and permission to install the official SDK dependencies. Existing phone/web threshold alerts remain the completed milestone.
+
+## 2026-11-01: Phone acceptance and web threshold alerts
+
+User confirmed all requested physical-phone checks: trigger/recovery, no duplicate active episodes, disabling, unchanged-setting saves, invalid input, screen reload and re-enabling. These are user-observed results, distinct from automated tests.
+
+Added a dedicated React `Alerts` feature and typed `alerts-model` contract. The authenticated API client owns transport; the component owns lifecycle/polling and isolated rule forms own draft input. The overview shows rules, active episodes and bounded history for the selected device. Admins configure thresholds; viewers read only, with backend authorization still authoritative. Demo mode explicitly states alerts require an API connection. Keyed device scopes discard late requests; cleanup cancels polling, overlapping refreshes are guarded, and a revision counter prevents pre-save responses overwriting saved state. No new dependency, database migration or Flutter change.
+
+Verification: 15 web tests passed, including viewer controls, admin submission, failed loads and late responses after device switching. Production dashboard build passed. Backend semantics remain covered by the prior PostgreSQL/simulator acceptance. Browser interaction with this new web panel remains a manual check; push notifications and hosted CI remain pending. Changes are uncommitted.
+
+Manual check: sign in at the local dashboard, select the phone simulator in Overview, enable battery 20% and temperature 35°C, and compare active/history transitions with the phone. Configure from either client and confirm the other updates within five seconds. Verify viewer controls, invalid bounds and switching devices. The current deterministic simulator can drive both clients.
+
+## 2026-11-01: Physical-phone alert testing setup
+
+Started Docker Desktop and existing Compose services; API health returned ok. Started the deterministic alerts simulator for the existing phone test device with five-second readings, no random disconnects and command polling disabled; accepted telemetry was verified. Rebuilt the Android debug APK with `API_URL=http://127.0.0.1:3000` and explicit insecure-local opt-in. Restored USB reverse port 3000 on phone e4ce9e71, installed successfully with data-preserving `adb install -r`, and launched MainActivity. User should enable battery 20% and temperature 35°C rules in Threshold alerts. Physical UI behavior awaits user confirmation; simulator remains running.
+
+## 2026-11-01: Threshold alerts using simulated telemetry
+
+Implemented opt-in per-device low-battery and high-temperature rules, active episodes, recovery history, and admin configuration. Backend policy, controller and service are separated under `apps/api/src/alerts`; additive migration 004 stores rules/episodes and enforces one active episode per metric. Ingestion evaluates alerts in the same transaction as telemetry/liveness. Configuration shares the device lock, unchanged retries preserve episodes, and per-rule timestamp watermarks reject stale/equal samples. Owner isolation and viewer read-only access remain enforced.
+
+Flutter adds immutable alert models, a dedicated repository, Provider-scoped view model and alert page linked from device details. The view model owns validation, saves, five-second refresh and disposal; widgets contain presentation only. Added a deterministic simulator profile with healthy, sustained-breach and recovery phases, plus an opt-in local acceptance script and CI step. No push notifications or web alert controls in this milestone.
+
+Verified: 37 backend/simulator tests and 11 dashboard tests passed; Flutter analysis clean, 17 Flutter tests passed, Android debug APK built with the USB-forwarded local API configuration. Docker images built and migration 004 applied successfully. Real alert acceptance passed authorization/validation, concurrent duplicate ingestion, stale/equal timestamps, equality recovery, configuration idempotency, disable/re-enable and an actual simulator process producing exactly two recovered episodes. Temporary alert-test accounts/devices were removed. The first sandboxed HTTP test run failed due to localhost restrictions; the authorized rerun passed.
+
+Documentation: `ALERTS.md` specifies semantics, APIs, architecture, limitations, setup and manual tests; API, architecture, mobile and CI guides updated. The alert screen has not been installed or manually verified on the physical phone in this stage; background notifications, ESP32/BLE, iOS and hosted CI remain pending. Existing phone credentials/devices were preserved. Changes remain uncommitted.
+
+Broader integration limitation: the existing acceptance suite reported its first five groups passing, but its final session result was unavailable after the session changed. A 2026-11-01 rerun could not connect to local PostgreSQL (connection refused on port 5432). Therefore no complete new broader acceptance or restart-verification claim is made; rerun it with Docker running. The dedicated alert acceptance suite had already completed successfully.
+
+## 2026-10-31: Hardware-independent CI preparation
+
+Selected the CI portion of milestone five while ESP32 hardware is unavailable. Added `.github/workflows/ci.yml` with three jobs: backend/dashboard checks, real Compose/PostgreSQL acceptance including restarts, and Flutter analysis/tests/Android debug compilation. Jobs use timeouts, read-only repository permissions, canceled superseded runs, disposable CI credentials, readiness checks, bounded failure logs, and CI-only volume cleanup. No GitHub remote was created, no code uploaded, and no deployment configured. Existing local database/phone setup is unchanged.
+
+Added `docs/CI.md` and linked it from README/architecture. The workflow requires the existing uncommitted acceptance scripts and test directory to be included when the project is eventually committed/pushed. Documented exact local commands, future required checks, runtime versions, limitations, and safe cleanup boundaries.
+
+Validation: actionlint 1.7.12 passed (release archive checksum verified; optional shellcheck/pyflakes integrations disabled). Backend/simulator tests: 33 passed; dashboard tests: 11 passed; Flutter tests: 14 passed. Backend typecheck and dashboard production build passed. Flutter lockfile enforcement, formatting checks, analysis, and the local Android debug APK build passed. The existing PostgreSQL acceptance suite is wired into CI but was not rerun in this configuration-only stage; its prior real-stack results remain recorded separately. A hosted GitHub Actions run and clean Ubuntu Android build remain unverified until the repository is connected to GitHub. Threshold alerts and FCM remain the next feature work; physical BLE and iOS remain pending.
+
+## 2026-10-31: User-confirmed phone acceptance
+
+The user confirmed that the simulated device appears offline after telemetry stops and returns online on reconnection. Earlier, the user reported all six phone checks working: live readings, acknowledged ping, reporting-interval changes, invalid-interval rejection, refresh/navigation with retained history, and sign-out/sign-in. These are user-observed physical-phone results, not a newly executed automated suite. This completes the listed simulator-backed phone acceptance checks. Physical ESP32 firmware/BLE provisioning and iOS remain unverified.
+
+## 2026-10-25: Restore forwarding after phone rerun
+
+Diagnosed another phone connection failure: API health returned HTTP 200, the phone was authorized, but `adb reverse --list` was empty. Restored port 3000 forwarding and relaunched the debug app with the local API and explicit HTTP opt-in. Added `scripts/run-phone.ps1` to check API/phone readiness and restore forwarding on every launch; documented its usage. No account, database, or application-source changes were required.
+
+## 2026-10-25: New account phone simulator
+
+The user confirmed successful physical-phone login. Identified the sole newly registered non-demo account in PostgreSQL, promoted it from viewer to admin as requested, and registered `Phone test simulator` under that owner. Stored only a SHA-256 device-token hash in the database; the raw device credential is in ignored `.env.phone`. Started the actual simulator with five-second telemetry, no random disconnects, and command polling enabled. Verified accepted readings and online status in PostgreSQL. The original demo account/device remains unchanged. Phone live-display and command interaction still require user confirmation; no app-source changes were needed.
+
+## 2026-10-25: Physical Android USB setup
+
+Verified the API health endpoint returns HTTP 200 and the CPH2381 Android phone is authorized through ADB. Enabled `tcp:3000` reverse forwarding and built/installed/launched Flutter with `API_URL=http://127.0.0.1:3000` and `ALLOW_INSECURE_API=true` in debug mode. ADB confirms the app process is running and forwarding remains active. Documented repeatable USB setup in `LOCAL_DEVELOPMENT.md`. Phone login has not yet been confirmed; BLE/ESP32 and iOS verification remain pending. No application source or server exposure changes were required.
+
+## 2026-10-23: Real PostgreSQL and local-stack acceptance
+
+Docker Desktop 4.95.0 / Engine 29.8.2 / Compose 5.6.0 are installed and running. Built the API/dashboard images, started PostgreSQL 17, applied migrations 002 and 003, and verified Nginx serving and proxying. Created an ignored `.env` with a generated JWT secret and a local demo admin/device; credentials stay in ignored files. Docker's per-user bin directory had to be added to the current command PATH so its credential helper could run. No global PATH or firewall changes were made.
+
+Added opt-in `scripts/acceptance.mjs`, `scripts/setup-local-demo.mjs`, npm commands, and a Flutter backend smoke test outside the ordinary `test/` directory. Expanded Docker context exclusions for local credential files. No application behavior or database schema changes were necessary.
+
+Real acceptance: **9 groups passed**, covering health/migrations/proxies, auth/role/owner checks, registry/token privacy, telemetry persistence and duplicates, owner-isolated live delivery, command idempotency/execution/acknowledgments, actual simulator operation, API reconnect and database restart durability, unchanged migration timestamps, real retry leases/timeouts, offline/online transitions, and cascaded deletion. Tests remove their temporary records. The first run passed 8 groups but npm omitted the restart argument; a direct Node invocation then passed all 9 including restarts.
+
+Regression verification: **33 backend/simulator tests, 11 dashboard tests, and 14 ordinary Flutter tests passed**. The additional Flutter real-backend repository test passed for login, list/history decoding, live stream, and simulator-acknowledged ping. Flutter analysis is clean after removing an unnecessary test import. Docker builds include successful backend and web compilation.
+
+Limits: phone/emulator discovery was not approved, so no physical-device claim is made. Browser automation failed to initialize; no new browser interaction claim is made. BLE/ESP32 firmware interoperability and iOS remain pending. Setup, repeatable checks, URLs, and credential locations are documented in `LOCAL_DEVELOPMENT.md`. The stack and demo simulator were left running for local use.
+
 ## Milestones
 
 1. Backend foundation: auth, roles, PostgreSQL, device registry, setup documentation.

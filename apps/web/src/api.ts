@@ -16,6 +16,10 @@ export function apiClient(token: string, unauthorized: () => void): Client {
     catch (error) { if (error instanceof ApiError && error.status === 401) unauthorized(); throw error; }
   }
   return {
+    alerts: {
+      load: id => call<import('./alerts-model').Snapshot>(`/devices/${id}/alerts`),
+      save: async (id, metric, threshold, enabled) => { await call(`/devices/${id}/alerts/rules/${metric}`, 'PUT', { threshold, enabled }); },
+    },
     devices: () => call<Device[]>('/devices'),
     history: (id, from, to) => call<History>(`/devices/${id}/telemetry?${new URLSearchParams({ from, to, limit: '1000' })}`),
     create: name => call<Device & { token: string }>('/devices', 'POST', { name }),

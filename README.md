@@ -4,7 +4,7 @@ A real-time device data platform with a Flutter mobile app and web dashboard.
 
 ## Current stage
 
-Backend, telemetry, React dashboard, and Flutter mobile source are implemented. Mobile includes login, live readings, commands, and an encrypted BLE provisioning flow. Commands support device polling, acknowledgments, retries, and timeouts. A Node simulator and labelled browser-local web demo are included. Physical BLE/firmware interoperability and PostgreSQL-backed end-to-end checks remain pending; alerts are planned.
+Backend, telemetry, React dashboard, and Flutter mobile source are implemented. Mobile includes login, live readings, commands, threshold alerts, and encrypted BLE provisioning. The user confirmed simulator-backed phone acceptance including offline/reconnection. Threshold alerts passed real PostgreSQL/simulator tests; their phone screen passed user-confirmed acceptance. Physical BLE/firmware and iOS remain unverified. See [local setup](docs/LOCAL_DEVELOPMENT.md) and [threshold alert setup, architecture and testing](docs/ALERTS.md). Web alert controls are implemented; push notifications remain future work.
 
 ## Local setup
 
@@ -31,6 +31,8 @@ npm run dev
 
 ## Checks
 
+The [CI workflow](.github/workflows/ci.yml) checks backend/dashboard builds and tests, real PostgreSQL acceptance, and Flutter/Android. It is prepared locally; hosted execution begins after this repository is connected to GitHub. See [CI setup and limitations](docs/CI.md). No ESP32 is required for these software checks.
+
 ```powershell
 npm test
 npm run typecheck
@@ -51,4 +53,4 @@ npm run stream:watch
 npm run simulate
 ```
 
-The watcher authenticates again and reconnects with exponential backoff after a dropped connection. The simulator retries failed readings and can simulate device disconnects. PostgreSQL/Compose startup must still be verified on a Docker-enabled machine; automated tests currently use database doubles.
+The watcher authenticates again and reconnects with exponential backoff after a dropped connection. The simulator retries failed readings and can simulate device disconnects. Run `npm run test:acceptance` for the separate PostgreSQL-backed suite; use the direct Node restart command in [local development](docs/LOCAL_DEVELOPMENT.md) to verify restart durability.
