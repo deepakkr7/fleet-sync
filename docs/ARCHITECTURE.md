@@ -2,11 +2,19 @@
 
 ## Intended architecture
 
+### Software verification: 2026-10-31
+
+GitHub Actions configuration separates backend/dashboard, Compose/PostgreSQL acceptance, and Flutter/Android into independent jobs. The integration job generates disposable credentials, waits for health endpoints, verifies restart durability, and removes only its isolated CI resources. The Android job pins Flutter 3.44.6 and Java 21, installs matching SDK/NDK components, and compiles a debug build. Read-only repository permissions and no deployment/publishing steps keep this milestone focused on verification. Hosted execution remains unverified until GitHub is connected; see [CI.md](CI.md).
+
 ESP32 or simulator -> HTTP/MQTT ingestion -> NestJS -> PostgreSQL.
 NestJS -> WebSocket -> React dashboard and Flutter.
 Flutter -> BLE -> ESP32 provisioning.
 
-Authentication, device registry, HTTP telemetry ingestion, historical reads, owner-scoped WebSocket events, React dashboard, Flutter mobile source, and command queue are implemented. MQTT, alerts, ESP32 firmware, and physical provisioning verification remain pending.
+Authentication, device registry, HTTP telemetry ingestion, historical reads, owner-scoped WebSocket events, React dashboard, Flutter mobile source, command queue, and persisted threshold alerts with Flutter controls are implemented. MQTT, push notifications, ESP32 firmware, and physical provisioning verification remain pending.
+
+### Threshold alerts: 2026-10-31
+
+The alert domain has separate policy/DTO, controller and service files under `apps/api/src/alerts`; it shares the existing application database provider. Migration 004 stores rules and episodes. Telemetry and configuration serialize on the same device lock; alert evaluation runs inside the ingestion transaction, and PostgreSQL enforces one active episode per device/metric. Per-rule device-time watermarks reject stale transitions. Unchanged configuration retries preserve episodes. The phone polls durable snapshots through a dedicated MVVM + Provider feature; no new live event protocol or dependency is needed. See [ALERTS.md](ALERTS.md).
 
 ## Decisions: 2026-10-17
 
@@ -21,6 +29,8 @@ Authentication, device registry, HTTP telemetry ingestion, historical reads, own
 - Keep the repeatable initial schema for compatibility with stage one. Subsequent numbered SQL files run once via `schema_migrations`, each in a transaction. A PostgreSQL advisory lock serializes migration runners.
 
 ## Current limits
+
+Web threshold alerts use a typed client contract, the shared authenticated API transport, and a dedicated React feature with isolated draft forms. Dashboard selection scopes polling through keyed components; request revisions and effect cleanup guard stale completions. Both clients read the same durable episode state; no new WebSocket protocol is required. Phone alert acceptance was confirmed by the user on 2026-11-01.
 
 Device lists return the newest 100 records; pagination is pending. History queries return at most 1000 readings and report truncation. No refresh tokens, password recovery, email verification, or distributed rate limiter yet. The dashboard uses same-origin proxies rather than cross-origin access. Do not claim production readiness or measured performance.
 

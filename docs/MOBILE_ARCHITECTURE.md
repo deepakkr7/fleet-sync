@@ -4,6 +4,8 @@ Decision date: 2026-10-18. All Flutter development follows MVVM with Provider fo
 
 ## Source layout
 
+Threshold alerts (2026-10-31) add `models/alert_models.dart`, `data/repositories/alerts_repository.dart`, `view_models/alerts_view_model.dart` and `views/alerts_page.dart`. The device page links to an `AppRoutes`-owned ChangeNotifierProvider. The view only renders state and collects settings; the view model validates edits, saves through the repository and polls every five seconds. The repository decodes API data and reuses authenticated transport. Polls cannot overlap or overwrite a newer save, and disposal cancels polling/ignores late responses. See [ALERTS.md](ALERTS.md) for behavior and verification.
+
 ```text
 apps/mobile/lib/
   main.dart                      App entry point

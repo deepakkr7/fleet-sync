@@ -6,3 +6,26 @@ dist/
 coverage/
 *.log
 devices.local.json
+
+# Local tool settings
+.claude/settings.local.json
+.idea/
+.DS_Store
+Thumbs.db
+
+# Keys, certificates and service credentials
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+google-services.json
+GoogleService-Info.plist
+firebase-adminsdk*.json
+service-account*.json
+
+# Mobile build outputs
+*.apk
+*.aab
+*.ipa

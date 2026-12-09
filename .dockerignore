@@ -7,4 +7,7 @@ dist
 **/local.properties
 .git
 .env
+.env.*
+**/.env.*
+devices.local.json
 docs

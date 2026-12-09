@@ -4,6 +4,7 @@ export type StreamEvent = { type: 'telemetry'; data: Reading } | { type: 'device
 export type History = { items: Reading[]; truncated: boolean };
 export type Session = { token: string; email: string; role: 'admin' | 'viewer'; expires: number; demo: boolean };
 export type Client = {
+  alerts?: import('./alerts-model').AlertsClient;
   devices(): Promise<Device[]>;
   history(id: string, from: string, to: string): Promise<History>;
   create(name: string): Promise<Device & { token: string }>;

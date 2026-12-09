@@ -1,0 +1,120 @@
+name: FleetSync CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Backend and dashboard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run web:test
+      - run: npm run web:build
+
+  postgres:
+    name: PostgreSQL acceptance
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      # Isolates resources; teardown below is only for this disposable CI stack.
+      COMPOSE_PROJECT_NAME: fleetsync-ci
+      DATABASE_URL: postgres://fleetsync:fleetsync@127.0.0.1:5432/fleetsync
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Generate disposable configuration
+        run: |
+          node --input-type=module <<'NODE'
+          import { randomBytes } from 'node:crypto';
+          import { writeFileSync } from 'node:fs';
+          writeFileSync('.env', `DATABASE_URL=${process.env.DATABASE_URL}\nJWT_SECRET=${randomBytes(48).toString('hex')}\n`, { flag: 'wx', mode: 0o600 });
+          NODE
+      - name: Build and start the real stack
+        run: docker compose up --build -d
+      - name: Wait for API and dashboard proxy readiness
+        run: |
+          node --input-type=module <<'NODE'
+          import { setTimeout as delay } from 'node:timers/promises';
+          const urls = ['http://127.0.0.1:3000/health', 'http://127.0.0.1:8080/api/health'];
+          for (let attempt = 0; attempt < 60; attempt++) {
+            const ready = await Promise.all(urls.map(async url => {
+              try {
+                const response = await fetch(url, { signal: AbortSignal.timeout(2000) });
+                return response.ok && (await response.json()).status === 'ok';
+              } catch { return false; }
+            }));
+            if (ready.every(Boolean)) process.exit(0);
+            await delay(1000);
+          }
+          throw new Error('Compose health endpoints did not become ready');
+          NODE
+      - name: Verify persistence, reconnect, roles, telemetry and commands
+        run: node --env-file=.env scripts/acceptance.mjs --restart
+      - name: Verify threshold alerts with the simulator
+        run: npm run test:alerts
+      - name: Container diagnostics on failure
+        if: failure()
+        run: |
+          docker compose ps -a
+          docker compose logs --no-color --tail=150
+      - name: Remove disposable CI containers and data
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  flutter:
+    name: Flutter and Android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.6'
+          channel: stable
+          cache: true
+      - name: Install Android SDK components
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;28.2.13676358"
+      - run: flutter pub get --enforce-lockfile
+      - run: dart format --output=none --set-exit-if-changed lib test test_backend
+      - run: flutter analyze
+      - run: flutter test
+      - name: Compile Android debug app
+        run: flutter build apk --debug --no-pub
+      - name: Confirm build output exists
+        run: test -s build/app/outputs/flutter-apk/app-debug.apk

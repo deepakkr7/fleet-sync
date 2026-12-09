@@ -9,7 +9,7 @@ import { AuthGuard } from '../src/auth.guard';
 import { Database } from '../src/database';
 
 test('HTTP telemetry routes enforce DTOs, device credentials, and user authentication', { timeout: 10000 }, async () => {
-  const service = new TelemetryService({} as Database, { publish() {} } as never);
+  const service = new TelemetryService({} as Database, { publish() {} } as never, {} as never);
   let ingested = false;
   service.ingest = async (_id, token) => {
     if (token !== 'a'.repeat(64)) {

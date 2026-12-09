@@ -6,4 +6,4 @@
 - Decode API/plugin data at repository boundaries. Use typed models in presentation code.
 - Dispose subscriptions, timers, and native operations with their owning scope; ignore late async completions after disposal.
 - Preserve credential privacy, admin checks, and idempotent command retries.
-- Follow the plan/test/implement workflow in the root CODEX.md. Run Flutter analysis and relevant tests. Record implementation, verification, and unverified integrations in `docs/PROGRESS.md`; update `docs/MOBILE_ARCHITECTURE.md` when architecture changes.
+- Follow the repository's plan/test/implement workflow: plan the change, write or update the failing test first, then implement the minimum to pass. Run Flutter analysis and relevant tests. Record implementation, verification, and unverified integrations in `docs/PROGRESS.md`; update `docs/MOBILE_ARCHITECTURE.md` when architecture changes.

@@ -1,5 +1,7 @@
 # Setup and verification
 
+The local Docker/PostgreSQL acceptance milestone passed on 2026-10-23. See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for the running URLs, demo-account setup, repeatable real-backend tests, and remaining hardware checks. The older unit-test notes below describe earlier milestones.
+
 ## Environment
 
 - `DATABASE_URL`: required PostgreSQL connection URL.
