@@ -1,19 +1,22 @@
-# Running the verified local stack
+# Local development
 
-## Current setup
+How to run the full FleetSync stack on your machine, run the acceptance tests, and connect the Flutter app to it.
 
-Verified on 2026-10-23 with Docker Desktop 4.95.0, Engine 29.8.2, Compose 5.6.0, and PostgreSQL 17. All published ports bind to loopback.
+## Services
 
-- Dashboard: http://127.0.0.1:8080
-- API health: http://127.0.0.1:3000/health
-- PostgreSQL: `localhost:5432`, database/user `fleetsync` (local development credentials from Compose).
-- Data persists in `fleetsync_postgres_data`. `docker compose down` preserves it; do not use `down -v` unless intentionally deleting local data.
+Docker Compose starts three services. All ports bind to loopback only.
 
-The ignored `.env` contains a generated JWT secret. The demo admin's login is stored under `WATCH_EMAIL` and `WATCH_PASSWORD`; its device credentials are `SIM_DEVICE_ID` and `SIM_DEVICE_TOKEN`. Never copy credentials into documentation, commits, or screenshots.
+| Service | Address |
+| --- | --- |
+| Dashboard (Nginx) | http://127.0.0.1:8080 |
+| API | http://127.0.0.1:3000 (health check at `/health`) |
+| PostgreSQL 17 | `localhost:5432`, database and user `fleetsync` |
 
-## Start and stop
+The database credentials in `compose.yaml` are for local development only. Data is kept in the `fleetsync_postgres_data` volume: `docker compose down` keeps it, while `docker compose down -v` deletes it.
 
-From the repository root:
+## Start the stack
+
+From the repository root, after copying `.env.example` to `.env` and setting `JWT_SECRET`:
 
 ```powershell
 docker compose up --build -d
@@ -22,58 +25,96 @@ npm run setup:demo
 npm run simulate
 ```
 
-Keep the simulator terminal running for live readings and command acknowledgments; Ctrl+C stops it. The device becomes offline roughly 60–75 seconds after its last new reading. `setup:demo` creates/reuses the local account and device, promotes that account to admin, and saves credentials without printing them. It never resets an existing password. Open the dashboard and sign in using the values in `.env`.
+`setup:demo` creates (or reuses) a local admin account and a simulated device, and saves their credentials to `.env` without printing them:
 
-If the terminal was open when Docker was installed, restart it to refresh PATH. For this machine's per-user installation, the current PowerShell session can use:
+- `WATCH_EMAIL` and `WATCH_PASSWORD`: the dashboard login
+- `SIM_DEVICE_ID` and `SIM_DEVICE_TOKEN`: the simulated device
 
-```powershell
-$env:PATH = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;" + $env:PATH
-```
+It never resets an existing password. Keep credentials out of docs, commits and screenshots.
 
-Docker's credential helper also needs that directory on PATH when pulling images. This project does not change global PATH settings.
+Leave `npm run simulate` running for live readings and command acknowledgments; stop it with Ctrl+C. The device shows as offline 60–75 seconds after its last reading.
 
-## Repeatable acceptance checks
+If `docker` isn't found right after installing Docker Desktop, open a new terminal so it picks up the updated PATH.
+
+## Acceptance tests
+
+With the stack running:
 
 ```powershell
 npm run test:acceptance
-# Optional restart/durability checks (use Node directly to preserve the flag):
+npm run test:alerts
+```
+
+To also test API and database restarts, call Node directly (npm drops the flag):
+
+```powershell
 node --env-file=.env scripts/acceptance.mjs --restart
 ```
 
-Run against the local development stack. The suite creates temporary users/devices, checks PostgreSQL rows and HTTP/WebSocket behavior, runs a temporary simulator, and removes its own records in `finally`. Abrupt termination may leave accounts whose emails start with `acceptance-`; inspect before removing them. `--restart` briefly interrupts the local API and database. Do not run acceptance suites concurrently. Real retry/offline timers make a full run take around 1–2 minutes.
+The suites create temporary users and devices, check PostgreSQL rows and HTTP/WebSocket behaviour, run a temporary simulator, and delete their own records when they finish. If a run is killed partway, it may leave accounts whose emails start with `acceptance-`; check them before deleting. `--restart` briefly stops the local API and database. Don't run suites at the same time. Retry and offline timers are real, so a full run takes 1–2 minutes.
 
-Nine groups pass with restart checks enabled: health/migrations/proxies; auth/roles/registry; telemetry/deduplication/stream isolation; command execution/idempotency; simulator/history; restart/reconnect/durability; leases/retries/timeouts; offline/online transitions; deletion cascades.
+The main suite has nine groups:
 
-## Flutter against the real backend
+- health, migrations and proxies
+- sign-in, roles and registry
+- telemetry, duplicate readings and stream isolation
+- command execution and idempotency
+- simulator and history
+- restart, reconnect and durability
+- command leases, retries and timeouts
+- offline/online transitions
+- cascading deletes
 
-`npm run setup:demo` writes ignored `apps/mobile/.env.acceptance.json`. With the simulator running:
+## Flutter against the local backend
+
+`npm run setup:demo` also writes `apps/mobile/.env.acceptance.json` (ignored by git). With the simulator running:
 
 ```powershell
 cd apps/mobile
 flutter test test_backend/backend_smoke_test.dart --dart-define-from-file=.env.acceptance.json --dart-define=ALLOW_INSECURE_API=true
 ```
 
-This opt-in host test verifies actual Flutter repositories for login, device/history decoding, authenticated live readings, and command acknowledgments. It is separate from ordinary `flutter test` and does not prove phone UI, Android permissions, or BLE interoperability.
+This tests the app's real data layer against the running API: sign-in, device list and history, live readings, and a ping acknowledged by the simulator. It is separate from the normal `flutter test` run and doesn't cover the UI, Android permissions or Bluetooth.
 
-An Android emulator can use `http://10.0.2.2:3000` with `ALLOW_INSECURE_API=true` in a debug build. Physical-phone access requires a separate HTTPS/LAN setup or USB port forwarding; `localhost` on a phone refers to the phone itself. This milestone leaves Compose bound to loopback.
+Plain HTTP is only allowed in debug builds with `ALLOW_INSECURE_API=true`.
 
-## Physical Android phone over USB
+### Android emulator
 
-For repeatable launches, run `./scripts/run-phone.ps1 -DeviceId <serial>` from the repository root. It checks API health and phone authorization, restores USB forwarding, and launches Flutter with both required debug defines. Use `adb devices` to find the serial. `-CheckOnly` checks connectivity and restores forwarding without launching Flutter. Run the script again after USB reconnection; an ordinary IDE rerun may omit both the forwarding setup and the API defines.
+Use `http://10.0.2.2:3000` as the API URL. On an emulator, that address points to your computer's `localhost`.
 
-On 2026-10-25, the debug app was built, installed, and launched on the connected CPH2381 phone with USB forwarding. From `apps/mobile`, use:
+### Physical Android phone over USB
+
+On a phone, `localhost` means the phone itself. Forward the API port over USB instead:
 
 ```powershell
-& "$env:LOCALAPPDATA\Android\sdk\platform-tools\adb.exe" reverse tcp:3000 tcp:3000
+./scripts/run-phone.ps1 -DeviceId <serial>
+```
+
+Find the serial with `adb devices`. The script:
+
+1. checks that the API is healthy and the phone is authorized
+2. forwards port 3000 with `adb reverse`
+3. launches the debug app with the right API settings
+
+Add `-CheckOnly` to restore forwarding without launching the app. Run the script again after reconnecting or rebooting the phone, because forwarding is lost then. A plain IDE run skips both the forwarding and the API settings.
+
+To do the same by hand from `apps/mobile`:
+
+```powershell
+adb reverse tcp:3000 tcp:3000
 flutter run --debug --dart-define=API_URL=http://127.0.0.1:3000 --dart-define=ALLOW_INSECURE_API=true
 ```
 
-If multiple devices are connected, select the same phone with `adb -s <serial>` and `flutter run -d <serial>`. Keep USB connected and restore forwarding after reconnecting or rebooting. The login form defaults to `http://127.0.0.1:3000`; use the account created in the web dashboard. HTTP is enabled only for this debug build. Installation/launch and forwarding were verified; successful phone login and BLE operation still require validation.
+With more than one device connected, add `-s <serial>` to `adb` and `-d <serial>` to `flutter run`.
 
-## Remaining verification
+The login screen defaults to `http://127.0.0.1:3000`. If you promote an account to admin while signed in, sign out and back in on the phone to pick up the new role.
 
-### Phone-test simulator
+### A second simulated device
 
-A separate simulator was registered for the newly created phone-testing account on 2026-10-25. Its credentials are stored only in ignored `.env.phone`. Restart it from the repository root with `node --env-file=.env.phone scripts/simulator.mjs`. It sends readings every five seconds with command polling enabled and random disconnections disabled. After an account is promoted to admin, sign out and back in on Flutter to refresh its cached role, then refresh the fleet list. Keep USB forwarding active for phone access.
+To simulate a device for another account, create the device from the dashboard as that account's admin. Put its ID and token in a separate ignored env file, such as `.env.phone`, then run:
 
-As of 2026-10-31, the user confirmed phone login, live readings, ping acknowledgments, reporting-interval changes/validation, refresh/navigation, sign-out/sign-in, and offline-to-online transitions with the simulator. These are user-observed results. Physical ESP32 firmware/BLE provisioning and iOS remain unverified. Browser automation was unavailable during the backend acceptance run; dashboard build/unit tests, HTTP serving, REST proxy, and WebSocket proxy were checked. No production deployment or release signing was performed.
+```powershell
+node --env-file=.env.phone scripts/simulator.mjs
+```
+
+For stable manual testing, set `SIM_DISCONNECT_RATE=0` in that file to turn off random disconnects, and keep `SIM_COMMANDS=1` so the device answers commands. To test threshold alerts, set `SIM_PROFILE=alerts`. The device then cycles through healthy, out-of-range and recovered readings (see [ALERTS.md](ALERTS.md)).

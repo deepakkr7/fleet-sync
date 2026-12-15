@@ -41,7 +41,7 @@ npm test
 
 Frontend output: `apps/web/dist`. Root `npm run build` and `npm test` still target the backend. Run both suites after shared changes.
 
-Compose now includes a web service at http://localhost:8080. `Dockerfile.web` builds the SPA; Nginx proxies REST and WebSockets to `api:3000`. Run `docker compose up --build`. Docker/Nginx execution remains unverified on this machine.
+Compose now includes a web service at http://localhost:8080. `Dockerfile.web` builds the SPA; Nginx proxies REST and WebSockets to `api:3000`. Run `docker compose up --build`. The acceptance suite checks the Nginx REST and WebSocket proxies locally and in CI.
 
 The proxy currently shares one rate-limit IP across dashboard users. Trusted proxy configuration, shared throttling, HTTPS, and hosting remain deployment work.
 
