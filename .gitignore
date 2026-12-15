@@ -7,8 +7,11 @@ coverage/
 *.log
 devices.local.json
 
-# Local tool settings
-.claude/settings.local.json
+# Local tool settings and AI assistant instructions
+.claude/
+CLAUDE.md
+AGENTS.md
+CODEX.md
 .idea/
 .DS_Store
 Thumbs.db

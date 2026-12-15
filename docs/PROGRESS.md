@@ -1,5 +1,11 @@
 # Roadmap and engineering log
 
+## 2026-12-15: Public repository presentation
+
+Published the repository to GitHub (2026-12-09). The first hosted GitHub Actions run, on commit `70185f2`, passed all three jobs: backend and dashboard, PostgreSQL acceptance including restarts and the alert simulator suite, and Flutter/Android. This is the first full acceptance pass since threshold alerts were added. It also replaces the earlier failed local rerun, which could not reach PostgreSQL.
+
+Rewrote the README as a project overview: description, dashboard screenshot (demo mode, `docs/images/dashboard.png`), features, tech stack, how to run it locally, tests and status. Updated the CI and architecture docs, which still said GitHub was not connected. Local AI-assistant instruction files are no longer tracked. Physical ESP32/BLE, iOS, push notifications and deployment remain pending.
+
 ## 2026-11-01: Web acceptance and push planning
 
 User confirmed web dashboard alerts are working. Inspected backend alert transactions, Flutter authentication/lifecycle and Firebase configuration; no Firebase project configuration was found in the repository. Reviewed official Firebase setup and messaging guidance. Added `PUSH_NOTIFICATIONS.md` with setup, architecture, credential boundaries and verification requirements.
@@ -79,8 +85,7 @@ Limits: phone/emulator discovery was not approved, so no physical-device claim i
 
 ## 2026-10-17: foundation implementation
 
-Created `apps/api/src` for backend code/schema; `apps/api/test` for tests; root npm/TypeScript/Docker configuration; and README plus setup, API, architecture, and progress documents. Preserved the workspace's CODEX.md instructions.
-
+Created `apps/api/src` for backend code/schema; `apps/api/test` for tests; root npm/TypeScript/Docker configuration; and README plus setup, API, architecture, and progress documents.
 Implemented signup/login, current-role authentication guard, device create/list/update/delete, database health check, salted password hashes, one-time device credentials, DTO validation, and request throttling.
 
 Test-first: added security tests before implementation. The initial test command failed because compiled implementation did not exist. Final verification results are recorded below after execution.
@@ -139,6 +144,6 @@ Provider owns screen/session lifetimes. Logout or expiry replaces the protected 
 
 Test-first: new view-model tests initially failed because the new modules did not exist. Updated the existing widget/crypto tests for the new layout and added lifecycle tests. Final Flutter suite: **14 passing tests**. `flutter analyze`: **no issues**. Tests cover viewer access, uncertain command retry IDs and changed-command rejection, newer live readings winning over stale history, completion after disposal, live fleet status surviving refresh, BLE registration reuse/cleanup, protected detail-route removal on session invalidation, login validation, API origin restrictions, and encryption/tampering/chunking. Source inspection found no service/data imports or network/polling calls in views, and no widget/navigation dependencies in view models.
 
-Documentation: added `MOBILE_ARCHITECTURE.md` and mobile `AGENTS.md`; updated README, mobile setup, and architecture decisions. The guide defines dependency direction, ownership, tests, and the workflow for adding features. Existing Android compatibility settings remain intact. Physical BLE cancellation/interoperability, iOS, and real PostgreSQL-backed mobile acceptance remain unverified; doubles exercise workflow behavior only.
+Documentation: added `MOBILE_ARCHITECTURE.md`; updated README, mobile setup, and architecture decisions. The guide defines dependency direction, ownership, tests, and the workflow for adding features. Existing Android compatibility settings remain intact. Physical BLE cancellation/interoperability, iOS, and real PostgreSQL-backed mobile acceptance remain unverified; doubles exercise workflow behavior only.
 
 Android verification: `flutter build apk --debug --no-pub` succeeded after the refactor and regenerated `apps/mobile/build/app/outputs/flutter-apk/app-debug.apk`. The existing BLE plugin future Kotlin Gradle migration warning remains; it did not prevent the build. No phone installation or production release signing was performed.

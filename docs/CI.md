@@ -10,11 +10,11 @@
 
 The workflow uses Node 22 to match the API Docker image. Android NDK 28.2.13676358 matches the pinned Flutter SDK. Keep these choices aligned when upgrading the project. The BLE library's existing Gradle compatibility settings remain in force. The debug build uses the default HTTPS API configuration, without personal credentials or the phone-only HTTP debug defines.
 
-## Activate when GitHub is connected
+## Hosted runs
 
-Commit the workflow together with the acceptance scripts, `package.json`, and mobile backend test directory referenced by it. Those files must exist in the same pushed revision. Push to the future GitHub repository with Actions enabled. No remote is created or code uploaded by this milestone.
+The repository is on GitHub with Actions enabled. The first hosted run (commit `70185f2`, 2026-12-09) passed all three jobs. The workflow depends on the acceptance scripts, `package.json` and the mobile backend test directory, so keep them in the same revision as the workflow.
 
-After the first successful hosted run, configure branch protection to require **Backend and dashboard**, **PostgreSQL acceptance**, and **Flutter and Android**. Do not add a passing CI badge until a real hosted run succeeds. The workflow has read-only repository permissions and disables persisted checkout credentials; it does not deploy, publish artifacts, or modify the repository. Newer runs cancel obsolete runs on the same ref.
+Next step: configure branch protection to require **Backend and dashboard**, **PostgreSQL acceptance**, and **Flutter and Android**. The workflow has read-only repository permissions and disables persisted checkout credentials; it does not deploy, publish artifacts, or modify the repository. Newer runs cancel obsolete runs on the same ref.
 
 ## Local checks
 
@@ -32,4 +32,4 @@ The live Flutter repository smoke test remains opt-in: it requires the local dem
 
 Each job has a timeout. Compose failures print bounded container logs before cleanup. Check migration/API startup errors, occupied ports, or image downloads first. Android failures should be checked against the pinned Flutter, SDK, NDK, and Java versions. Formatting checks never rewrite files; run `dart format` locally to fix differences.
 
-Workflow action inputs follow the upstream documentation for [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node), [setup-java](https://github.com/actions/setup-java), and [flutter-action](https://github.com/subosito/flutter-action). Hosted execution still needs verification after GitHub is connected; local checks are not evidence of a green GitHub Actions run.
+Workflow action inputs follow the upstream documentation for [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node), [setup-java](https://github.com/actions/setup-java), and [flutter-action](https://github.com/subosito/flutter-action). Local checks are not evidence of a green GitHub Actions run; check the Actions tab for each pushed revision.

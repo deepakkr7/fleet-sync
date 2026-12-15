@@ -4,7 +4,7 @@
 
 ### Software verification: 2026-10-31
 
-GitHub Actions configuration separates backend/dashboard, Compose/PostgreSQL acceptance, and Flutter/Android into independent jobs. The integration job generates disposable credentials, waits for health endpoints, verifies restart durability, and removes only its isolated CI resources. The Android job pins Flutter 3.44.6 and Java 21, installs matching SDK/NDK components, and compiles a debug build. Read-only repository permissions and no deployment/publishing steps keep this milestone focused on verification. Hosted execution remains unverified until GitHub is connected; see [CI.md](CI.md).
+GitHub Actions configuration separates backend/dashboard, Compose/PostgreSQL acceptance, and Flutter/Android into independent jobs. The integration job generates disposable credentials, waits for health endpoints, verifies restart durability, and removes only its isolated CI resources. The Android job pins Flutter 3.44.6 and Java 21, installs matching SDK/NDK components, and compiles a debug build. Read-only repository permissions and no deployment/publishing steps keep this milestone focused on verification. The first hosted run passed on 2026-12-09; see [CI.md](CI.md).
 
 ESP32 or simulator -> HTTP/MQTT ingestion -> NestJS -> PostgreSQL.
 NestJS -> WebSocket -> React dashboard and Flutter.
